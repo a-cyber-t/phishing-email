@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhishBoard — Class Activity</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg: #f2f5f9;
+  --surface: #ffffff;
+  --surface2: #e8eef6;
+  --border: #ccd8e8;
+  --accent: #1a56db;
+  --accent2: #e02040;
+  --accent3: #b45c00;
+  --green: #0a6e3f;
+  --text: #18283a;
+  --text-dim: #6080a0;
+  --mono: 'Share Tech Mono', monospace;
+  --sans: 'Syne', sans-serif;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+/* ── HEADER ── */
+.header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+  padding: 0 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 60px;
+  box-shadow: var(--shadow);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo { font-family: var(--mono); font-size: 1.1rem; color: var(--accent); letter-spacing: 2px; display: flex; align-items: center; gap: 10px; }
+.logo span { color: var(--accent2); }
+.logo-badge { font-size: 0.55rem; background: rgba(224,32,64,0.1); border: 1px solid var(--accent2); color: var(--accent2); padding: 2px 6px; border-radius: 2px; letter-spacing: 2px; }
+.header-actions { display: flex; gap: 10px; align-items: center; }
+
+/* ── BUTTONS ── */
+.btn { padding: 9px 20px; border-radius: 6px; border: none; font-family: var(--sans); font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; letter-spacing: 0.3px; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #1344b0; box-shadow: 0 4px 12px rgba(26,86,219,0.3); }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+.btn-danger { background: var(--accent2); color: #fff; }
+.btn-danger:hover { background: #b8001a; }
+.btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text-dim); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-green { background: var(--green); color: #fff; }
+.btn-green:hover { background: #085530; }
+.btn-sm { padding: 6px 14px; font-size: 0.75rem; }
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ── STUDENT FORM VIEW ── */
+.form-wrap {
+  max-width: 680px; margin: 40px auto; padding: 0 20px 60px;
+}
+.form-header { margin-bottom: 32px; }
+.form-eyebrow { font-family: var(--mono); font-size: 0.65rem; color: var(--accent2); letter-spacing: 3px; margin-bottom: 8px; }
+.form-title { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+.form-sub { color: var(--text-dim); font-size: 0.88rem; margin-top: 8px; line-height: 1.6; }
+
+.form-card {
+  background: var(--surface);
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+.form-card-header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.form-card-icon { font-size: 1rem; }
+.form-card-title { font-weight: 700; font-size: 0.88rem; }
+.form-card-sub { font-size: 0.72rem; color: var(--text-dim); font-family: var(--mono); margin-left: auto; }
+.form-card-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.78rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.field label .req { color: var(--accent2); }
+.field label .hint { font-weight: 400; color: var(--text-dim); font-family: var(--mono); font-size: 0.68rem; margin-left: auto; }
+.field input, .field textarea, .field select {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--text);
+  transition: border-color 0.15s;
+  width: 100%;
+  resize: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(26,86,219,0.1); }
+.field textarea { min-height: 80px; line-height: 1.6; }
+.char-count { font-family: var(--mono); font-size: 0.65rem; color: var(--text-dim); text-align: right; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* preview */
+.email-preview-wrap { margin-top: 4px; }
+.preview-label { font-family: var(--mono); font-size: 0.62rem; color: var(--text-dim); letter-spacing: 2px; margin-bottom: 8px; }
+.email-mock {
+  background: #fff;
+  border: 1px solid #dde4ee;
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  font-size: 12.5px;
+  color: #222;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+.em-chrome { background: #f5f7fa; border-bottom: 1px solid #e0e6f0; padding: 10px 14px; }
+.em-chrome-row { display: flex; gap: 8px; margin-bottom: 3px; font-size: 11.5px; }
+.em-chrome-label { color: #8a9ab0; min-width: 52px; }
+.em-body { padding: 16px; line-height: 1.65; min-height: 80px; color: #333; }
+.em-cta { display: inline-block; margin-top: 10px; background: #1a56db; color: #fff; padding: 8px 18px; border-radius: 4px; font-size: 12px; text-decoration: none; }
+.em-empty { color: #bbb; font-style: italic; font-size: 11px; }
+
+/* submission name */
+.name-row { display: flex; gap: 12px; align-items: flex-end; }
+.name-row .field { flex: 1; }
+
+/* submit section */
+.submit-section {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 16px;
+}
+.submit-section h3 { font-size: 1rem; font-weight: 800; }
+.submit-section p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.6; }
+
+/* success */
+.success-screen {
+  text-align: center; padding: 60px 20px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.success-icon { font-size: 3rem; }
+.success-title { font-size: 1.6rem; font-weight: 800; }
+.success-sub { color: var(--text-dim); font-size: 0.88rem; max-width: 360px; line-height: 1.6; }
+.success-fish { font-size: 4rem; animation: swim 2s ease-in-out infinite; }
+@keyframes swim { 0%,100%{transform:translateX(0) rotate(-5deg)} 50%{transform:translateX(12px) rotate(5deg)} }
+
+/* ── BOARD VIEW ── */
+.board-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+.board-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+.board-title-group {}
+.board-eyebrow { font-family: var(--mono); font-size: 0.62rem; color: var(--accent2); letter-spacing: 3px; margin-bottom: 6px; }
+.board-title { font-size: 1.6rem; font-weight: 800; }
+.board-sub { font-size: 0.82rem; color: var(--text-dim); margin-top: 4px; }
+.board-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.board-status {
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--mono); font-size: 0.72rem;
+  padding: 6px 14px; border-radius: 20px;
+}
+.board-status.pending { background: rgba(180,92,0,0.1); color: var(--accent3); border: 1px solid rgba(180,92,0,0.3); }
+.board-status.voting  { background: rgba(10,110,63,0.1);  color: var(--green);   border: 1px solid rgba(10,110,63,0.3); }
+.board-status.closed  { background: rgba(26,86,219,0.08); color: var(--accent);  border: 1px solid rgba(26,86,219,0.25); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.status-dot.pulse { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* grid */
+.board-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.board-empty {
+  grid-column: 1/-1; text-align: center; padding: 60px 20px;
+  color: var(--text-dim); font-size: 0.88rem;
+}
+.board-empty .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+
+/* submission card */
+.sub-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s, transform 0.2s;
+  display: flex; flex-direction: column;
+}
+.sub-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+.sub-card.winner { border-color: #f0a800; box-shadow: 0 0 0 3px rgba(240,168,0,0.2), var(--shadow-lg); }
+.sub-card-top { padding: 14px 16px 0; }
+.sub-card-author { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.author-avatar {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 800; color: #fff;
+  flex-shrink: 0;
+}
+.author-name { font-weight: 700; font-size: 0.82rem; }
+.winner-crown { font-size: 1rem; margin-left: auto; }
+.sub-email-preview {
+  background: #fff;
+  border: 1px solid #e0e8f2;
+  border-radius: 6px;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  color: #222;
+  margin-bottom: 12px;
+}
+.sep-chrome { background: #f5f7fa; border-bottom: 1px solid #e8edf5; padding: 7px 10px; }
+.sep-row { display: flex; gap: 6px; margin-bottom: 2px; font-size: 10.5px; }
+.sep-label { color: #8a9ab0; min-width: 44px; }
+.sep-body { padding: 10px; line-height: 1.5; max-height: 90px; overflow: hidden; position: relative; }
+.sep-body::after { content:''; position:absolute; bottom:0; left:0; right:0; height:24px; background: linear-gradient(transparent, #fff); }
+.sep-link { color: #1a56db; text-decoration: underline; font-size: 10px; }
+
+.sub-extra { padding: 0 16px 12px; font-size: 0.75rem; color: var(--text-dim); font-family: var(--mono); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sub-card-footer { padding: 10px 16px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--surface2); margin-top: auto; }
+.vote-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  border-radius: 20px; padding: 5px 14px;
+  font-family: var(--sans); font-size: 0.8rem; font-weight: 700;
+  cursor: pointer; transition: all 0.15s; color: var(--text);
+}
+.vote-btn:hover:not(:disabled) { border-color: var(--accent2); color: var(--accent2); background: rgba(224,32,64,0.05); }
+.vote-btn.voted { border-color: var(--accent2); color: var(--accent2); background: rgba(224,32,64,0.08); }
+.vote-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.vote-count { font-family: var(--mono); font-size: 0.75rem; color: var(--text-dim); }
+.vote-bar-wrap { margin-top: 4px; }
+.vote-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+.vote-bar-fill { height: 100%; background: var(--accent2); border-radius: 2px; transition: width 0.6s ease; }
+
+/* teacher panel */
+.teacher-panel {
+  background: #1a2230;
+  color: #c8d8e8;
+  border-bottom: 2px solid #0f172a;
+  padding: 14px 32px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.tp-label { font-family: var(--mono); font-size: 0.65rem; color: #4a6a8a; letter-spacing: 2px; }
+.tp-divider { width: 1px; height: 24px; background: #2a3a50; flex-shrink: 0; }
+
+/* modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 20px;
+}
+.modal { background: var(--surface); border-radius: 10px; padding: 32px; max-width: 400px; width: 100%; box-shadow: var(--shadow-lg); }
+.modal h3 { font-size: 1.1rem; font-weight: 800; margin-bottom: 8px; }
+.modal p { font-size: 0.83rem; color: var(--text-dim); margin-bottom: 20px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* winner banner */
+.winner-banner {
+  background: linear-gradient(135deg, #f0a800, #e07000);
+  color: #fff;
+  padding: 20px 32px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.1rem;
+  display: none;
+}
+.winner-banner.show { display: block; }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: #1a2230; color: #c8d8e8;
+  padding: 12px 20px; border-radius: 8px;
+  font-family: var(--mono); font-size: 0.75rem;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(80px); opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 999;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* login */
+.login-wrap { max-width: 380px; margin: 80px auto; padding: 20px; }
+.login-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 32px; box-shadow: var(--shadow); }
+.login-card h2 { font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; }
+.login-card p { font-size: 0.82rem; color: var(--text-dim); margin-bottom: 24px; }
+.login-error { font-family: var(--mono); font-size: 0.72rem; color: var(--accent2); margin-top: 8px; display: none; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">PHISH<span>BOARD</span> <span class="logo-badge">CLASS ACTIVITY</span></div>
+  <div class="header-actions" id="headerActions">
+    <button class="btn btn-ghost btn-sm" onclick="showView('form')">🎣 Build Your Phish</button>
+    <button class="btn btn-ghost btn-sm" onclick="showTeacherLogin()">🔐 Teacher</button>
+  </div>
+</div>
+
+<!-- TEACHER PANEL (hidden until logged in) -->
+<div class="teacher-panel" id="teacherPanel" style="display:none;">
+  <div class="tp-label">TEACHER CONTROLS</div>
+  <div id="tp-status-label" style="font-size:0.8rem;font-weight:700;"></div>
+  <div class="tp-divider"></div>
+  <button class="btn btn-green btn-sm" id="btnOpenVoting" onclick="openVoting()" style="display:none;">▶ Open Voting</button>
+  <button class="btn btn-danger btn-sm" id="btnCloseVoting" onclick="closeVoting()" style="display:none;">■ Close &amp; Show Winner</button>
+  <button class="btn btn-ghost btn-sm" id="btnShowBoard" onclick="showView('board')">📋 View Board</button>
+  <button class="btn btn-ghost btn-sm" onclick="confirmClearAll()">🗑 Clear All</button>
+  <div class="tp-divider"></div>
+  <button class="btn btn-ghost btn-sm" onclick="logoutTeacher()">Log out</button>
+</div>
+
+<!-- WINNER BANNER -->
+<div class="winner-banner" id="winnerBanner"></div>
+
+<!-- ── VIEWS ── -->
+
+<!-- FORM VIEW -->
+<div class="view active" id="view-form">
+  <div class="form-wrap">
+    <div class="form-header">
+      <div class="form-eyebrow">STUDENT ACTIVITY</div>
+      <div class="form-title">Craft Your Phishing Email</div>
+      <div class="form-sub">Fill in the fields below to construct your phishing email. Be creative — the most convincing one wins the class vote.</div>
+    </div>
+
+    <!-- Sender -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="form-card-icon">📤</span>
+        <span class="form-card-title">Sender Details</span>
+        <span class="form-card-sub">Who are you pretending to be?</span>
+      </div>
+      <div class="form-card-body">
+        <div class="field-row">
+          <div class="field">
+            <label>Display Name <span class="req">*</span> <span class="hint">e.g. PayPal Security</span></label>
+            <input type="text" id="f-display-name" placeholder="e.g. Amazon Support" maxlength="60" oninput="updatePreview()">
+          </div>
+          <div class="field">
+            <label>Fake Email Address <span class="req">*</span> <span class="hint">make it convincing</span></label>
+            <input type="text" id="f-sender-email" placeholder="e.g. security@paypa1.com" maxlength="80" oninput="updatePreview()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subject -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="form-card-icon">📌</span>
+        <span class="form-card-title">Subject Line</span>
+        <span class="form-card-sub">The hook that gets it opened</span>
+      </div>
+      <div class="form-card-body">
+        <div class="field">
+          <label>Subject Line <span class="req">*</span> <span class="hint">urgency? reward? authority?</span></label>
+          <input type="text" id="f-subject" placeholder="e.g. ⚠️ URGENT: Your account will be suspended in 24 hours" maxlength="120" oninput="updatePreview()">
+        </div>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="form-card-icon">✉️</span>
+        <span class="form-card-title">Email Body</span>
+        <span class="form-card-sub">Make them panic, excited, or compliant</span>
+      </div>
+      <div class="form-card-body">
+        <div class="field">
+          <label>Greeting <span class="req">*</span> <span class="hint">generic or personalised?</span></label>
+          <input type="text" id="f-greeting" placeholder="e.g. Dear Valued Customer, / Dear Sarah," maxlength="60" oninput="updatePreview()">
+        </div>
+        <div class="field">
+          <label>Main Body Text <span class="req">*</span></label>
+          <textarea id="f-body" placeholder="Write your pressure tactic here. E.g. We have detected unusual activity on your account. You have 24 hours to verify your identity before it is permanently deleted." maxlength="500" oninput="updatePreview();countChars(this,'body-count',500)"></textarea>
+          <div class="char-count" id="body-count">0 / 500</div>
+        </div>
+        <div class="field">
+          <label>Sign-off <span class="hint">optional — who is it from?</span></label>
+          <input type="text" id="f-signoff" placeholder="e.g. Kind regards, The Security Team" maxlength="80" oninput="updatePreview()">
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="form-card-icon">🎣</span>
+        <span class="form-card-title">Call to Action</span>
+        <span class="form-card-sub">The link or action that catches them</span>
+      </div>
+      <div class="form-card-body">
+        <div class="field-row">
+          <div class="field">
+            <label>Button / Link Text <span class="req">*</span></label>
+            <input type="text" id="f-cta-label" placeholder="e.g. Verify My Account Now" maxlength="60" oninput="updatePreview()">
+          </div>
+          <div class="field">
+            <label>Fake URL <span class="req">*</span> <span class="hint">the deceptive link</span></label>
+            <input type="text" id="f-cta-url" placeholder="e.g. http://paypa1-secure.xyz/login" maxlength="120" oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="field">
+          <label>Extra notes / creative details <span class="hint">optional — explain your tactic or add flavour</span></label>
+          <textarea id="f-extra" placeholder="e.g. I used a lookalike domain and a fake Moscow login location to maximise panic..." maxlength="300" oninput="countChars(this,'extra-count',300)"></textarea>
+          <div class="char-count" id="extra-count">0 / 300</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview -->
+    <div class="form-card">
+      <div class="form-card-header">
+        <span class="form-card-icon">👁</span>
+        <span class="form-card-title">Live Preview</span>
+        <span class="form-card-sub">How it looks to the victim</span>
+      </div>
+      <div class="form-card-body">
+        <div class="email-mock" id="livePreview">
+          <div class="em-chrome">
+            <div class="em-chrome-row"><span class="em-chrome-label">From:</span><span id="prev-from" class="em-empty">—</span></div>
+            <div class="em-chrome-row"><span class="em-chrome-label">Subject:</span><span id="prev-subject" class="em-empty">—</span></div>
+          </div>
+          <div class="em-body" id="prev-body"><span class="em-empty">Your email body will appear here...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-section">
+      <h3>Ready to submit?</h3>
+      <p>Enter your name and submit your phishing email to the class board. Your teacher will open voting when everyone has submitted.</p>
+      <div class="name-row">
+        <div class="field">
+          <label>Your Name <span class="req">*</span></label>
+          <input type="text" id="f-student-name" placeholder="e.g. Alex" maxlength="40">
+        </div>
+        <button class="btn btn-primary" onclick="submitPhish()" id="submitBtn">Submit to Board 🎣</button>
+      </div>
+      <div id="submitError" style="font-family:var(--mono);font-size:0.72rem;color:var(--accent2);display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS VIEW -->
+<div class="view" id="view-success">
+  <div class="success-screen">
+    <div class="success-fish">🎣</div>
+    <div class="success-title">Phish submitted!</div>
+    <div class="success-sub" id="successMsg">Your phishing email is on the board. Wait for your teacher to open voting.</div>
+    <button class="btn btn-ghost" onclick="showView('form')" style="margin-top:8px;">Submit another</button>
+  </div>
+</div>
+
+<!-- BOARD VIEW -->
+<div class="view" id="view-board">
+  <div class="board-wrap">
+    <div class="board-header">
+      <div class="board-title-group">
+        <div class="board-eyebrow">CLASS BOARD</div>
+        <div class="board-title">Phishing Hall of Fame</div>
+        <div class="board-sub" id="boardSubtitle">Submissions from the class</div>
+      </div>
+      <div class="board-controls">
+        <div class="board-status pending" id="boardStatusBadge"><div class="status-dot"></div><span id="boardStatusText">Awaiting voting</span></div>
+        <button class="btn btn-ghost btn-sm" onclick="refreshBoard()">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="board-grid" id="boardGrid">
+      <div class="board-empty"><div class="empty-icon">🎣</div><div>No submissions yet — be the first!</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TEACHER LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal" style="display:none;">
+  <div class="modal">
+    <h3>🔐 Teacher Access</h3>
+    <p>Enter the teacher passcode to access board controls and manage voting.</p>
+    <div class="field">
+      <label>Passcode</label>
+      <input type="password" id="loginInput" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')attemptLogin()">
+    </div>
+    <div class="login-error" id="loginError">Incorrect passcode. Try again.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('loginModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="attemptLogin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM CLEAR MODAL -->
+<div class="modal-overlay" id="clearModal" style="display:none;">
+  <div class="modal">
+    <h3>🗑 Clear All Submissions?</h3>
+    <p>This will permanently delete all phishing submissions and reset the board. This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('clearModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="clearAll()">Yes, Clear Everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const TEACHER_PASS = 'phish2025';   // Change this before sharing with class
+const STORAGE_KEY  = 'phishboard_v1';
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let isTeacher  = false;
+let myVotes    = JSON.parse(localStorage.getItem('phishboard_votes') || '{}');
+let mySubmit   = localStorage.getItem('phishboard_submitted') || null;
+
+// ── STORAGE ───────────────────────────────────────────────────────────────────
+// Uses window.storage (artifact persistent storage) with fallback to localStorage
+async function storageGet(key) {
+  try {
+    if (window.storage) {
+      const r = await window.storage.get(key, true); // shared=true so all students see same data
+      return r ? JSON.parse(r.value) : null;
+    }
+  } catch(e) {}
+  try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return null; }
+}
+
+async function storageSet(key, val) {
+  try {
+    if (window.storage) {
+      await window.storage.set(key, JSON.stringify(val), true);
+      return;
+    }
+  } catch(e) {}
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+async function getBoard() {
+  const data = await storageGet(STORAGE_KEY);
+  return data || { submissions: [], status: 'pending' };
+  // status: 'pending' | 'voting' | 'closed'
+}
+
+async function saveBoard(board) {
+  await storageSet(STORAGE_KEY, board);
+}
+
+// ── AVATAR COLOURS ────────────────────────────────────────────────────────────
+const avatarColors = ['#1a56db','#d63050','#0a7a4a','#b45c00','#6b21a8','#0e7490','#be185d','#15803d'];
+function avatarColor(name) {
+  let h = 0;
+  for (let i=0; i<name.length; i++) h = name.charCodeAt(i) + ((h<<5)-h);
+  return avatarColors[Math.abs(h) % avatarColors.length];
+}
+function initials(name) { return name.trim().split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase(); }
+
+// ── VIEW MANAGEMENT ───────────────────────────────────────────────────────────
+function showView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  if (v === 'board') refreshBoard();
+}
+
+// ── FORM PREVIEW ─────────────────────────────────────────────────────────────
+function g(id) { return (document.getElementById(id)||{}).value || ''; }
+
+function updatePreview() {
+  const displayName = g('f-display-name');
+  const email       = g('f-sender-email');
+  const subject     = g('f-subject');
+  const greeting    = g('f-greeting');
+  const body        = g('f-body');
+  const signoff     = g('f-signoff');
+  const ctaLabel    = g('f-cta-label');
+  const ctaUrl      = g('f-cta-url');
+
+  const fromStr = displayName && email ? `<b>${esc(displayName)}</b> &lt;${esc(email)}&gt;` : displayName ? `<b>${esc(displayName)}</b>` : email ? esc(email) : '<span style="color:#bbb">—</span>';
+  document.getElementById('prev-from').innerHTML = fromStr;
+  document.getElementById('prev-subject').innerHTML = subject ? `<b>${esc(subject)}</b>` : '<span style="color:#bbb">—</span>';
+
+  let bodyHtml = '';
+  if (greeting) bodyHtml += `<p style="margin-bottom:10px;">${esc(greeting)}</p>`;
+  if (body)     bodyHtml += `<p style="margin-bottom:12px;color:#333;">${esc(body).replace(/\n/g,'<br>')}</p>`;
+  if (ctaLabel) bodyHtml += `<a class="em-cta" href="#">${esc(ctaLabel)}</a>`;
+  if (ctaUrl)   bodyHtml += `<br><small style="color:#888;font-size:10px;display:block;margin-top:4px;">${esc(ctaUrl)}</small>`;
+  if (signoff)  bodyHtml += `<p style="margin-top:14px;color:#666;font-size:11px;">${esc(signoff)}</p>`;
+  if (!bodyHtml) bodyHtml = '<span class="em-empty">Your email body will appear here...</span>';
+  document.getElementById('prev-body').innerHTML = bodyHtml;
+}
+
+function countChars(el, countId, max) {
+  document.getElementById(countId).textContent = el.value.length + ' / ' + max;
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── SUBMIT ────────────────────────────────────────────────────────────────────
+async function submitPhish() {
+  const errEl = document.getElementById('submitError');
+  errEl.style.display = 'none';
+
+  const fields = {
+    displayName: g('f-display-name'),
+    senderEmail: g('f-sender-email'),
+    subject:     g('f-subject'),
+    greeting:    g('f-greeting'),
+    body:        g('f-body'),
+    signoff:     g('f-signoff'),
+    ctaLabel:    g('f-cta-label'),
+    ctaUrl:      g('f-cta-url'),
+    extra:       g('f-extra'),
+    studentName: g('f-student-name'),
+  };
+
+  const required = ['displayName','senderEmail','subject','greeting','body','ctaLabel','ctaUrl','studentName'];
+  const missing = required.filter(k => !fields[k].trim());
+  if (missing.length) {
+    errEl.textContent = 'Please fill in all required fields (marked with *) before submitting.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Submitting...';
+
+  const board = await getBoard();
+
+  const submission = {
+    id:   Date.now() + '-' + Math.random().toString(36).slice(2,7),
+    ts:   Date.now(),
+    studentName: fields.studentName.trim(),
+    email: {
+      displayName: fields.displayName.trim(),
+      senderEmail: fields.senderEmail.trim(),
+      subject:     fields.subject.trim(),
+      greeting:    fields.greeting.trim(),
+      body:        fields.body.trim(),
+      signoff:     fields.signoff.trim(),
+      ctaLabel:    fields.ctaLabel.trim(),
+      ctaUrl:      fields.ctaUrl.trim(),
+    },
+    extra: fields.extra.trim(),
+    votes: 0,
+  };
+
+  board.submissions.push(submission);
+  await saveBoard(board);
+
+  mySubmit = submission.id;
+  localStorage.setItem('phishboard_submitted', mySubmit);
+
+  btn.disabled = false; btn.textContent = 'Submit to Board 🎣';
+  document.getElementById('successMsg').textContent = `Your phishing email is on the board, ${fields.studentName.trim()}! Wait for your teacher to open voting.`;
+  showView('success');
+  showToast('Phish submitted successfully!');
+}
+
+// ── BOARD RENDER ──────────────────────────────────────────────────────────────
+let _lastBoardHash = '';
+
+async function refreshBoard() {
+  const board = await getBoard();
+  const hash = JSON.stringify(board);
+  if (hash === _lastBoardHash && document.getElementById('boardGrid').children.length > 0) return;
+  _lastBoardHash = hash;
+  renderBoard(board);
+}
+
+function renderBoard(board) {
+  const grid = document.getElementById('boardGrid');
+  const { submissions, status } = board;
+
+  // Status badge
+  const badge = document.getElementById('boardStatusBadge');
+  const statusText = document.getElementById('boardStatusText');
+  badge.className = 'board-status ' + status;
+  const dotEl = badge.querySelector('.status-dot');
+  if (status === 'pending')  { statusText.textContent = 'Awaiting voting'; dotEl.classList.remove('pulse'); }
+  if (status === 'voting')   { statusText.textContent = 'Voting open!'; dotEl.classList.add('pulse'); }
+  if (status === 'closed')   { statusText.textContent = 'Voting closed'; dotEl.classList.remove('pulse'); }
+
+  document.getElementById('boardSubtitle').textContent = `${submissions.length} submission${submissions.length!==1?'s':''} — ${status==='voting'?'vote for your favourite!':status==='closed'?'results are in!':'waiting for teacher to open voting'}`;
+
+  // Teacher controls
+  if (isTeacher) {
+    document.getElementById('btnOpenVoting').style.display  = status === 'pending' ? 'inline-block' : 'none';
+    document.getElementById('btnCloseVoting').style.display = status === 'voting'  ? 'inline-block' : 'none';
+    document.getElementById('tp-status-label').textContent  = 'Status: ' + status.toUpperCase();
+  }
+
+  // Winner banner
+  const banner = document.getElementById('winnerBanner');
+  if (status === 'closed' && submissions.length > 0) {
+    const winner = [...submissions].sort((a,b) => b.votes - a.votes)[0];
+    banner.innerHTML = `🏆 Winner: <strong>${esc(winner.studentName)}</strong> with ${winner.votes} vote${winner.votes!==1?'s':''}! "${esc(winner.email.subject)}"`;
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+
+  // Sort
+  let sorted = [...submissions];
+  if (status === 'closed') sorted.sort((a,b) => b.votes - a.votes);
+  const maxVotes = sorted.reduce((m,s) => Math.max(m, s.votes), 0);
+
+  if (sorted.length === 0) {
+    grid.innerHTML = '<div class="board-empty"><div class="empty-icon">🎣</div><div>No submissions yet — be the first!</div></div>';
+    return;
+  }
+
+  grid.innerHTML = sorted.map((sub, rank) => {
+    const isWinner = status === 'closed' && rank === 0 && sub.votes > 0;
+    const voted    = !!myVotes[sub.id];
+    const canVote  = status === 'voting' && sub.id !== mySubmit;
+    const showVotes= status !== 'pending';
+    const barPct   = maxVotes > 0 ? Math.round((sub.votes / maxVotes) * 100) : 0;
+
+    return `<div class="sub-card ${isWinner?'winner':''}">
+      <div class="sub-card-top">
+        <div class="sub-card-author">
+          <div class="author-avatar" style="background:${avatarColor(sub.studentName)}">${initials(sub.studentName)}</div>
+          <div class="author-name">${esc(sub.studentName)}</div>
+          ${isWinner ? '<div class="winner-crown">🏆</div>' : ''}
+        </div>
+        <div class="sub-email-preview">
+          <div class="sep-chrome">
+            <div class="sep-row"><span class="sep-label">From:</span><span><b>${esc(sub.email.displayName)}</b> &lt;${esc(sub.email.senderEmail)}&gt;</span></div>
+            <div class="sep-row"><span class="sep-label">Subject:</span><span><b>${esc(sub.email.subject)}</b></span></div>
+          </div>
+          <div class="sep-body">
+            ${sub.email.greeting ? `<p style="margin-bottom:6px;">${esc(sub.email.greeting)}</p>` : ''}
+            <p style="color:#555;">${esc(sub.email.body).replace(/\n/g,'<br>')}</p>
+            ${sub.email.ctaLabel ? `<div style="margin-top:8px;"><span class="sep-link">${esc(sub.email.ctaLabel)} → ${esc(sub.email.ctaUrl)}</span></div>` : ''}
+          </div>
+        </div>
+        ${sub.extra ? `<div class="sub-extra">💬 ${esc(sub.extra)}</div>` : ''}
+      </div>
+      <div class="sub-card-footer">
+        <button class="vote-btn ${voted?'voted':''}" 
+          onclick="castVote('${sub.id}')"
+          ${!canVote || voted ? 'disabled' : ''}>
+          ${voted ? '❤️' : '🤍'} ${canVote || voted ? 'Upvote' : status==='pending'?'Voting not open':''}
+        </button>
+        ${showVotes ? `<div>
+          <div class="vote-count">${sub.votes} vote${sub.votes!==1?'s':''}</div>
+          ${status==='closed'?`<div class="vote-bar"><div class="vote-bar-fill" style="width:${barPct}%"></div></div>`:''}
+        </div>` : '<div class="vote-count">—</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── VOTING ────────────────────────────────────────────────────────────────────
+async function castVote(subId) {
+  if (myVotes[subId]) return;
+  const board = await getBoard();
+  if (board.status !== 'voting') return;
+  const sub = board.submissions.find(s => s.id === subId);
+  if (!sub) return;
+  sub.votes++;
+  await saveBoard(board);
+  myVotes[subId] = true;
+  localStorage.setItem('phishboard_votes', JSON.stringify(myVotes));
+  renderBoard(board);
+  showToast('Vote cast!');
+}
+
+// ── TEACHER CONTROLS ──────────────────────────────────────────────────────────
+async function openVoting() {
+  const board = await getBoard();
+  board.status = 'voting';
+  await saveBoard(board);
+  renderBoard(board);
+  showToast('Voting is now open!');
+}
+
+async function closeVoting() {
+  const board = await getBoard();
+  board.status = 'closed';
+  await saveBoard(board);
+  renderBoard(board);
+  showToast('Voting closed — winner revealed!');
+}
+
+async function clearAll() {
+  await saveBoard({ submissions: [], status: 'pending' });
+  myVotes = {}; mySubmit = null;
+  localStorage.removeItem('phishboard_votes');
+  localStorage.removeItem('phishboard_submitted');
+  _lastBoardHash = '';
+  closeModal('clearModal');
+  showToast('Board cleared.');
+  renderBoard({ submissions: [], status: 'pending' });
+}
+
+function confirmClearAll() { document.getElementById('clearModal').style.display = 'flex'; }
+
+// ── TEACHER LOGIN ─────────────────────────────────────────────────────────────
+function showTeacherLogin() {
+  if (isTeacher) { logoutTeacher(); return; }
+  document.getElementById('loginInput').value = '';
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('loginInput').focus(), 100);
+}
+
+function attemptLogin() {
+  const pass = document.getElementById('loginInput').value;
+  if (pass === TEACHER_PASS) {
+    isTeacher = true;
+    closeModal('loginModal');
+    document.getElementById('teacherPanel').style.display = 'flex';
+    document.getElementById('headerActions').innerHTML = `<button class="btn btn-ghost btn-sm" onclick="showView('form')">🎣 Build Your Phish</button><button class="btn btn-ghost btn-sm" onclick="showView('board')">📋 Board</button><button class="btn btn-ghost btn-sm" onclick="logoutTeacher()">Log out</button>`;
+    showToast('Teacher mode unlocked.');
+    showView('board');
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+  }
+}
+
+function logoutTeacher() {
+  isTeacher = false;
+  document.getElementById('teacherPanel').style.display = 'none';
+  document.getElementById('headerActions').innerHTML = `<button class="btn btn-ghost btn-sm" onclick="showView('form')">🎣 Build Your Phish</button><button class="btn btn-ghost btn-sm" onclick="showTeacherLogin()">🔐 Teacher</button>`;
+  showToast('Logged out.');
+}
+
+// ── UTILITIES ─────────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.style.display = 'none'; });
+});
+
+// Auto-refresh board every 8 seconds when on board view
+setInterval(() => {
+  if (document.getElementById('view-board').classList.contains('active')) refreshBoard();
+}, 8000);
+
+// Init
+updatePreview();
+</script>
+</body>
+</html>
